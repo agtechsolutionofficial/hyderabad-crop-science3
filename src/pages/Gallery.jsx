@@ -1,28 +1,69 @@
-import { useState } from 'react'
-import { X, ArrowUpRight } from 'lucide-react'
-import PageHero from '../components/PageHero'
-
-const media = [
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/agric-1000x500.jpg', alt: 'Crop science and farming' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/about-1.jpg', alt: 'Agriculture and crop care' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/main-slide-cornfield-1000x500.png', alt: 'Corn field' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/agric-1000x500.jpg', alt: 'Agriculture' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/pexels-photo-461960-1000x500.jpeg', alt: 'Farm landscape' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/pexels-photo-265216-1000x500.jpeg', alt: 'Green crop field' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/SRI-hybrid-rice-field.jpg', alt: 'Rice field' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/05/CommercialFarming-1.jpg', alt: 'Commercial farming' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/slider-1-1000x500.jpg', alt: 'Growing crops' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/Farmkey.jpg', alt: 'Crop protection' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/1594113196_DUYgeA_Agritech_FINAL.jpg', alt: 'Agricultural technology' },
-  { src: 'https://hyderabadcropscience.com/wp-content/uploads/2022/03/t01.png', alt: 'Crop care' },
-]
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import SectionHeading from '../components/SectionHeading'
+import { galleryCategories, galleryItems } from '../data/gallery'
 
 export default function Gallery() {
-  const [selected, setSelected] = useState(null)
-  return <><PageHero eyebrow="Gallery" title="A closer look at the fields we serve." subtitle="A visual collection of agriculture and crop growing imagery from Hyderabad Crop Science." bg={media[0].src}/>
-    <section className="section-pad"><div className="container"><div className="gallery-intro"><div><span className="eyebrow">From our website</span><h2 className="display-title">Growing, season by season.</h2></div><p className="body-copy">Explore scenes of farming and crop care from across the Hyderabad Crop Science website.</p></div>
-    <div className="gallery-grid">{media.map((image,index)=><button key={image.src} className={`gallery-item gallery-item--${index%6}`} onClick={()=>setSelected(image)} aria-label={`View image: ${image.alt}`}><img src={image.src} alt={image.alt} loading="lazy"/><span>{image.alt}<ArrowUpRight size={16}/></span></button>)}</div>
-    </div></section>
-    {selected&&<div className="gallery-lightbox" role="dialog" aria-modal="true" aria-label={selected.alt} onClick={()=>setSelected(null)}><button className="gallery-close" aria-label="Close image"><X/></button><img src={selected.src} alt={selected.alt} onClick={e=>e.stopPropagation()}/><span>{selected.alt}</span></div>}
-  </>
+  const [category, setCategory] = useState('All')
+  const [active, setActive] = useState(null)
+  const items = category === 'All' ? galleryItems : galleryItems.filter((item) => item.category === category)
+
+  useEffect(() => {
+    if (active === null) return
+    const onKey = (event) => {
+      if (event.key === 'Escape') setActive(null)
+      if (event.key === 'ArrowLeft') setActive((value) => (value - 1 + items.length) % items.length)
+      if (event.key === 'ArrowRight') setActive((value) => (value + 1) % items.length)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey) }
+  }, [active, items.length])
+
+  function move(direction) {
+    setActive((value) => (value + direction + items.length) % items.length)
+  }
+
+  return (
+    <>
+      <header className="page-hero gallery-hero">
+        <img src="https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=2000&q=88" alt="Expansive agricultural landscape" />
+        <div className="page-hero-overlay" />
+        <div className="container page-hero-content">
+          <p className="eyebrow">Our world</p>
+          <h1>Field, lab &<br /><em>everything between.</em></h1>
+        </div>
+      </header>
+      <section className="gallery-section section">
+        <div className="container">
+          <SectionHeading eyebrow="Visual journal" title="Science in its element." />
+          <div className="gallery-filters">
+            {galleryCategories.map((item) => <button type="button" className={category === item ? 'active' : ''} key={item} onClick={() => setCategory(item)}>{item}</button>)}
+          </div>
+          <motion.div layout className="masonry-grid">
+            <AnimatePresence>
+              {items.map((item, index) => (
+                <motion.button layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`gallery-item ${item.size}`} key={item.src} onClick={() => setActive(index)}>
+                  <img src={item.src} alt={item.alt} />
+                  <span><b>{item.category}</b><small>View image</small></span>
+                </motion.button>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        </div>
+      </section>
+      <AnimatePresence>
+        {active !== null && (
+          <motion.div className="lightbox" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true">
+            <button className="lightbox-close" type="button" onClick={() => setActive(null)} aria-label="Close lightbox"><X /></button>
+            <button className="lightbox-prev" type="button" onClick={() => move(-1)} aria-label="Previous image"><ChevronLeft /></button>
+            <motion.img key={items[active].src} initial={{ scale: 0.96, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} src={items[active].src} alt={items[active].alt} />
+            <button className="lightbox-next" type="button" onClick={() => move(1)} aria-label="Next image"><ChevronRight /></button>
+            <p>{items[active].category}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  )
 }

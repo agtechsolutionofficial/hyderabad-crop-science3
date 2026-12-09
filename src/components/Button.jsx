@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
-import './Button.css';
+import { Link } from 'react-router-dom'
+import { ArrowUpRight } from 'lucide-react'
 
-export default function Button({ children, to, href, variant = 'primary', onClick, className = '' }) {
-  const cls = `btn btn--${variant} ${className}`;
-  if (to) return <Link to={to} className={cls}>{children}</Link>;
-  if (href) return <a href={href} className={cls} target="_blank" rel="noopener noreferrer">{children}</a>;
-  return <button className={cls} onClick={onClick}>{children}</button>;
+export default function Button({ to, children, variant = 'gold', className = '' }) {
+  return (
+    <Link className={`button button-${variant} ${className}`} to={to}>
+      <span>{children}</span>
+      <ArrowUpRight size={17} strokeWidth={1.7} />
+    </Link>
+  )
 }
